@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A3BD6" />
+  <meta name="description" content="SnapGrass — A vibrant soccer grass-painting slide puzzle game with live selfie camera bubble, inspired by Snapchat Lens puzzles." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a3bd6'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23fff' stroke='%23141a26' stroke-width='3'/%3E%3Cpolygon points='32,21 41,28 37,39 27,39 23,28' fill='%23141a26'/%3E%3C/svg%3E" />
+  <title>SnapGrass — Grass Ball Puzzle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Decorative floating sparkle dots background -->
+    <canvas id="bgCanvas" class="bg-canvas" aria-hidden="true"></canvas>
+
+    <!-- Main vertical Snapchat-style stage -->
+    <main class="stage" id="stage">
+      <!-- Top Header: Centered Circular Live Camera Bubble (Matches video layout) -->
+      <header class="top-hud">
+        <div class="top-left-badge" id="progressBadge" title="Painted Tiles">
+          <span class="progress-dot"></span>
+          <span id="progressText">0%</span>
+        </div>
+
+        <button
+          type="button"
+          id="cameraBubble"
+          class="camera-bubble camera-off"
+          aria-label="Enable or toggle live camera"
+          title="Tap to enable selfie camera"
+        >
+          <video id="camVideo" class="cam-video mirrored" autoplay playsinline muted></video>
+          <div class="cam-fallback" id="camFallback">
+            <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <span class="cam-label">CAM</span>
+          </div>
+          <span class="cam-live-ring" aria-hidden="true"></span>
+          <span class="cam-live-dot" aria-hidden="true"></span>
+        </button>
+
+        <div class="top-right-spacer" aria-hidden="true"></div>
+      </header>
+
+      <!-- Level Title directly beneath circular camera bubble -->
+      <section class="title-block" aria-live="polite">
+        <h1 id="levelHeading" class="level-heading">LEVEL 1</h1>
+        <div class="sub-stats" id="subStats">
+          <span id="movesText">0 moves</span>
+          <span class="sep">&middot;</span>
+          <span id="parText">Goal 8</span>
+        </div>
+      </section>
+
+      <!-- Interactive Puzzle Board -->
+      <section class="board-section" aria-label="Puzzle game board">
+        <canvas id="gameCanvas" class="game-canvas" aria-label="Swipe or use arrow keys to roll the soccer ball and paint all tiles green"></canvas>
+
+        <!-- Subtle floating hint badge / first-time swipe cue -->
+        <div id="swipeHint" class="swipe-hint" aria-hidden="true">
+          <span class="swipe-pill">Swipe to roll</span>
+        </div>
+      </section>
+
+      <!-- Win Action Bar (Trophy + Green Next Play button, matching video!) -->
+      <section id="winControls" class="win-controls hidden" aria-label="Level complete actions">
+        <div class="win-stars" id="winStars" aria-label="Star rating">
+          <span class="star" data-star="1">&#9733;</span>
+          <span class="star" data-star="2">&#9733;</span>
+          <span class="star" data-star="3">&#9733;</span>
+        </div>
+        <div class="win-btn-row">
+          <button type="button" id="winTrophyBtn" class="gloss-btn gloss-gold" aria-label="Open levels and trophies" title="Levels & Trophies">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M19 4h-2V3a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v1H5a1 1 0 0 0-1 1v2a4 4 0 0 0 3.29 3.94A5 5 0 0 0 11 14.9V18H8a1 1 0 0 0 0 2h8a1 1 0 0 0 0-2h-3v-3.1a5 5 0 0 0 3.71-3.96A4 4 0 0 0 20 7V5a1 1 0 0 0-1-1ZM6 7V6h1v2.82A2 2 0 0 1 6 7Zm12 0a2 2 0 0 1-1 1.82V6h1Z"/>
+            </svg>
+          </button>
+          <button type="button" id="winNextBtn" class="gloss-btn gloss-green" aria-label="Next level" title="Next Level">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7.5 4.86a1.4 1.4 0 0 1 2.13-1.2l10.2 6.14a1.4 1.4 0 0 1 0 2.4l-10.2 6.14a1.4 1.4 0 0 1-2.13-1.2V4.86Z"/>
+            </svg>
+          </button>
+          <button type="button" id="winSnapBtn" class="gloss-btn gloss-blue" aria-label="Save snap card image" title="Save Snap Photo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Minimal right-side floating action rail (Snapchat Lens vibe!) -->
+      <aside class="side-rail side-rail-right" aria-label="Game controls">
+        <button type="button" id="btnFlipCam" class="rail-btn" title="Switch Front/Rear Camera" aria-label="Switch camera">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>
+            <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path d="m18 22-3-3 3-3"/>
+            <path d="m6 2 3 3-3 3"/>
+          </svg>
+        </button>
+
+        <button type="button" id="btnSound" class="rail-btn" title="Toggle Sound" aria-label="Toggle sound">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
+          </svg>
+          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
+            <line x1="3" y1="3" x2="21" y2="21"/>
+          </svg>
+        </button>
+
+        <button type="button" id="btnHint" class="rail-btn" title="Show Hint (H)" aria-label="Show hint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/>
+            <path d="M9 18h6"/>
+            <path d="M10 22h4"/>
+          </svg>
+        </button>
+
+        <button type="button" id="btnRestart" class="rail-btn" title="Restart Level (R)" aria-label="Restart level">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+      </aside>
+
+      <!-- Minimal left-side floating rail -->
+      <aside class="side-rail side-rail-left" aria-label="Menu controls">
+        <button type="button" id="btnLevels" class="rail-btn" title="Levels & Trophy" aria-label="Open levels menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+            <path d="M4 22h16"/>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+          </svg>
+        </button>
+
+        <button type="button" id="btnCamToggle" class="rail-btn" title="Toggle Camera On/Off" aria-label="Toggle camera power">
+          <svg id="camOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m22 8-6 4 6 4V8Z"/>
+            <rect width="14" height="12" x="2" y="6" rx="2" ry="2"/>
+          </svg>
+          <svg id="camOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.66 6H14a2 2 0 0 1 2 2v2.34l1 1L22 8v8"/>
+            <path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2l10 10Z"/>
+            <line x1="2" y1="2" x2="22" y2="22"/>
+          </svg>
+        </button>
+      </aside>
+
+      <!-- Bottom safe footer status (tiny, non-intrusive) -->
+      <footer class="bottom-bar" id="bottomBar">
+        <div class="bottom-pill" id="camStatusPill">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusMessage">Tap camera circle for selfie view</span>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Confetti overlay canvas -->
+    <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+    <!-- Levels & Trophy Modal -->
+    <div id="levelsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="modalTitle" class="modal-title">Trophy &amp; Levels</h2>
+            <p class="modal-subtitle" id="totalStatsText">0 / 20 cleared &middot; 0 &#9733;</p>
+          </div>
+          <button type="button" id="closeModalBtn" class="modal-close" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="level-grid" id="levelGrid"></div>
+        <div class="modal-footer">
+          <button type="button" id="jumpVideo16Btn" class="chip-btn">Play Level 16 (Twin Pillars)</button>
+          <button type="button" id="resetProgressBtn" class="chip-btn chip-subtle">Reset Progress</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
